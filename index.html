@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<title>Flower Shop - Calculator (PWA)</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#ff7b66">
+<style>
+  :root{
+    --bg1: #ff9966; --bg2:#ff5e62; --card:#fff; --accent:#ff5e62; --muted:#666;
+  }
+  html,body{height:100%; margin:0; font-family:Segoe UI, Roboto, Arial, sans-serif; background:linear-gradient(135deg,var(--bg1),var(--bg2)); -webkit-font-smoothing:antialiased;}
+  .app{max-width:540px; margin:18px auto; padding:16px; min-height:calc(100vh - 36px);}
+  .card{background:var(--card); border-radius:16px; padding:14px; box-shadow:0 10px 30px rgba(0,0,0,0.18);}
+  header{display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px;}
+  header h1{font-size:18px; margin:0;}
+  /* tabs */
+  .tabs{display:flex; gap:6px; margin-bottom:12px;}
+  .tab{flex:1; padding:8px 10px; text-align:center; border-radius:10px; background:#fafafa; cursor:pointer; font-weight:600; color:var(--muted);}
+  .tab.active{background:linear-gradient(90deg,#ff7a56,#ff3b3f); color:#fff;}
+  /* layout rows */
+  .row{display:flex; gap:8px; align-items:center; margin:8px 0; flex-wrap:wrap;}
+  input[type=number]{flex:1; padding:10px 12px; border-radius:10px; border:1px solid #ddd; font-size:15px;}
+  .small{flex:0 0 110px;}
+  button.calc{padding:10px 12px; border-radius:10px; border:none; background:var(--accent); color:#fff; font-weight:700; cursor:pointer;}
+  .result{padding:10px 12px; border-radius:10px; background:#e9ffe9; border-left:5px solid #2db34a; min-width:120px; text-align:center; font-weight:700;}
+  hr{border:0;border-top:1px solid #eee;margin:12px 0;}
+  label{font-size:12px;color:var(--muted);display:block;margin-bottom:6px;}
+  .muted{color:var(--muted); font-size:13px;}
+  /* responsive */
+  @media (max-width:420px){ .small{flex-basis:100%;} .result{min-width:90px;} }
+  /* small footer */
+  footer{font-size:12px;color:#444;margin-top:10px;text-align:center;}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="card">
+    <header>
+      <h1>Flower Shop Calculator</h1>
+      <div id="installBtn" style="display:none;">
+        <button onclick="promptInstall()" class="calc">Install</button>
+      </div>
+    </header>
+
+    <div class="tabs" role="tablist" aria-label="Calculator tabs">
+      <div class="tab active" data-tab="price" onclick="showTab('price')">Price</div>
+      <div class="tab" data-tab="convert" onclick="showTab('convert')">Convert</div>
+      <div class="tab" data-tab="tools" onclick="showTab('tools')">Tools</div>
+    </div>
+
+    <!-- PRICE TAB -->
+    <div id="price" class="tabpanel">
+      <!-- KG Price -->
+      <div class="muted">KG (Unit × Rate)</div>
+      <div class="row">
+        <input id="p_unitKG" type="number" step="0.01" placeholder="KG Unit (e.g. 1.2)">
+        <input id="p_rateKG" type="number" placeholder="Rate per KG">
+        <button class="calc" onclick="calcKG()">Calc</button>
+        <div id="p_resultKG" class="result">0</div>
+      </div>
+
+      <hr>
+
+      <!-- Packet Price (packets + extra grams) -->
+      <div class="muted">Packet (1 packet = 200g)</div>
+      <div class="row">
+        <input id="p_unitPkt" type="number" step="1" placeholder="Packets (integer)">
+        <input id="p_extraPkt" type="number" step="1" placeholder="Extra grams (0-199)">
+        <input id="p_ratePkt" type="number" placeholder="Rate per Packet">
+      </div>
+      <div class="row">
+        <button class="calc" onclick="calcPkt()">Calc Packet</button>
+        <div id="p_resultPkt" class="result">0</div>
+      </div>
+
+      <hr>
+
+      <!-- Sar Price (sars + extra grams) -->
+      <div class="muted">Sar (1 sar = 300g)</div>
+      <div class="row">
+        <input id="p_unitSar" type="number" step="1" placeholder="Sars (integer)">
+        <input id="p_extraSar" type="number" step="1" placeholder="Extra grams (0-299)">
+        <input id="p_rateSar" type="number" placeholder="Rate per Sar">
+      </div>
+      <div class="row">
+        <button class="calc" onclick="calcSar()">Calc Sar</button>
+        <div id="p_resultSar" class="result">0</div>
+      </div>
+    </div>
+
+    <!-- CONVERT TAB -->
+    <div id="convert" class="tabpanel" style="display:none;">
+      <div class="muted">KG → Packet</div>
+      <div class="row">
+        <input id="c_kgToPkt" type="number" step="0.01" placeholder="KG Unit">
+        <button class="calc" onclick="kgToPacket()">Convert</button>
+        <div id="c_resultPkt" class="result">0 Packet</div>
+      </div>
+
+      <div class="muted">KG → Sar</div>
+      <div class="row">
+        <input id="c_kgToSar" type="number" step="0.01" placeholder="KG Unit">
+        <button class="calc" onclick="kgToSar()">Convert</button>
+        <div id="c_resultSar" class="result">0 Sar</div>
+      </div>
+
+      <hr>
+
+      <div class="muted">Packet → KG</div>
+      <div class="row">
+        <input id="c_pktToKg_count" type="number" step="0.01" placeholder="Packets (can be decimal)">
+        <input id="c_pktToKg_extra" type="number" step="1" placeholder="Extra grams">
+        <button class="calc" onclick="packetToKg()">Convert</button>
+        <div id="c_resultPktToKg" class="result">0 KG</div>
+      </div>
+
+      <div class="muted">Sar → KG</div>
+      <div class="row">
+        <input id="c_sarToKg_count" type="number" step="0.01" placeholder="Sars (can be decimal)">
+        <input id="c_sarToKg_extra" type="number" step="1" placeholder="Extra grams">
+        <button class="calc" onclick="sarToKg()">Convert</button>
+        <div id="c_resultSarToKg" class="result">0 KG</div>
+      </div>
+    </div>
+
+    <!-- TOOLS TAB -->
+    <div id="tools" class="tabpanel" style="display:none;">
+      <div class="muted">Quick totals</div>
+      <div class="row">
+        <button class="calc" onclick="sumAll()">Total Amount (all price results)</button>
+        <div id="tools_total" class="result">0</div>
+      </div>
+
+      <div style="margin-top:12px;" class="muted">Offline / install</div>
+      <div class="row">
+        <div class="muted" style="flex:1">This app can be installed to your phone's home screen. Use browser menu → Install.</div>
+      </div>
+    </div>
+
+  </div>
+
+  <footer>Made for your flower shop — offline capable (PWA)</footer>
+</div>
+
+<script>
+/* TAB UI */
+function showTab(name){
+  document.querySelectorAll('.tabpanel').forEach(el=>el.style.display='none');
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById(name).style.display='block';
+  document.querySelector(`.tab[data-tab="${name}"]`).classList.add('active');
+}
+
+/* KG price */
+function calcKG(){
+  const u = parseFloat(document.getElementById('p_unitKG').value) || 0;
+  const r = parseFloat(document.getElementById('p_rateKG').value) || 0;
+  document.getElementById('p_resultKG').innerText = (u * r).toFixed(2);
+}
+
+/* Packet price: (unit*200 + extra) /200 * rate */
+function calcPkt(){
+  const unit = parseFloat(document.getElementById('p_unitPkt').value) || 0;
+  const extra = parseFloat(document.getElementById('p_extraPkt').value) || 0;
+  const rate = parseFloat(document.getElementById('p_ratePkt').value) || 0;
+  const grams = unit*200 + extra;
+  document.getElementById('p_resultPkt').innerText = ((grams/200)*rate).toFixed(2);
+}
+
+/* Sar price: (unit*300 + extra) /300 * rate */
+function calcSar(){
+  const unit = parseFloat(document.getElementById('p_unitSar').value) || 0;
+  const extra = parseFloat(document.getElementById('p_extraSar').value) || 0;
+  const rate = parseFloat(document.getElementById('p_rateSar').value) || 0;
+  const grams = unit*300 + extra;
+  document.getElementById('p_resultSar').innerText = ((grams/300)*rate).toFixed(2);
+}
+
+/* Conversion KG -> Packet / Sar (show whole units + remainder grams) */
+function kgToPacket(){
+  const kg = parseFloat(document.getElementById('c_kgToPkt').value) || 0;
+  const grams = Math.round(kg*1000);
+  const packets = Math.floor(grams / 200);
+  const rem = grams % 200;
+  document.getElementById('c_resultPkt').innerText = `${packets} Packet ${rem} g`;
+}
+function kgToSar(){
+  const kg = parseFloat(document.getElementById('c_kgToSar').value) || 0;
+  const grams = Math.round(kg*1000);
+  const sars = Math.floor(grams / 300);
+  const rem = grams % 300;
+  document.getElementById('c_resultSar').innerText = `${sars} Sar ${rem} g`;
+}
+
+/* Packet -> KG and Sar -> KG conversions */
+function packetToKg(){
+  const count = parseFloat(document.getElementById('c_pktToKg_count').value) || 0;
+  const extra = parseFloat(document.getElementById('c_pktToKg_extra').value) || 0;
+  const grams = count*200 + extra;
+  const kg = grams / 1000;
+  document.getElementById('c_resultPktToKg').innerText = `${kg.toFixed(3)} KG`;
+}
+function sarToKg(){
+  const count = parseFloat(document.getElementById('c_sarToKg_count').value) || 0;
+  const extra = parseFloat(document.getElementById('c_sarToKg_extra').value) || 0;
+  const grams = count*300 + extra;
+  const kg = grams / 1000;
+  document.getElementById('c_resultSarToKg').innerText = `${kg.toFixed(3)} KG`;
+}
+
+/* Tools: total of displayed price results */
+function sumAll(){
+  const a = parseFloat(document.getElementById('p_resultKG').innerText) || 0;
+  const b = parseFloat(document.getElementById('p_resultPkt').innerText) || 0;
+  const c = parseFloat(document.getElementById('p_resultSar').innerText) || 0;
+  document.getElementById('tools_total').innerText = (a + b + c).toFixed(2);
+}
+
+/* PWA install prompt handling */
+let deferredPrompt;
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  document.getElementById('installBtn').style.display = 'block';
+});
+function promptInstall(){
+  if(!deferredPrompt) return;
+  deferredPrompt.prompt();
+  deferredPrompt.userChoice.then(choice => {
+    document.getElementById('installBtn').style.display = 'none';
+    deferredPrompt = null;
+  });
+}
+
+/* Register service worker */
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('service-worker.js').catch(()=>{ /* ignore */});
+}
+</script>
+</body>
+</html>
